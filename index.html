@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matriz de Guiones WhatsApp - Estudio Martec (BCP)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Librería SheetJS para generar archivo .xlsx real en el navegador -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 p-4 md:p-6">
+  <div class="max-w-7xl mx-auto">
+    <!-- Cabecera -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200 mb-5">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">📊 Matriz de Guiones WhatsApp — Estudio Martec (BCP)</h1>
+        <p class="text-sm text-slate-500 mt-0.5">24 casuísticas listas para copiar y pegar en WhatsApp o descargar como libro de Excel (.xlsx).</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="downloadXLSX()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow transition flex items-center gap-2 cursor-pointer">
+          📥 Descargar Libro de Excel (.xlsx)
+        </button>
+      </div>
+    </div>
+
+    <!-- Filtro por etapa -->
+    <div class="flex flex-wrap gap-2 mb-4" id="filter-bar"></div>
+
+    <!-- Tabla -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-800 text-white text-xs uppercase tracking-wider">
+              <th class="p-3 font-semibold whitespace-nowrap">ID</th>
+              <th class="p-3 font-semibold whitespace-nowrap">Etapa</th>
+              <th class="p-3 font-semibold">Casuística / Situación</th>
+              <th class="p-3 font-semibold whitespace-nowrap">Canal de pago</th>
+              <th class="p-3 font-semibold min-w-[340px]">Mensaje listo para WhatsApp</th>
+              <th class="p-3 font-semibold text-center whitespace-nowrap">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-200 text-xs"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de copiado -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    ✅ Mensaje copiado al portapapeles
+  </div>
+
+  <script>
+    const data = [
+      { id: "BOT-01", etapa: "0. Bot (Referencia)", caso: "Contacto inicial con botones", canal: "N/A", msg: "Somos del *Estudio Martec*, nos comunicamos de parte de *BCP*. Tenemos información importante para comunicarte. (Botones: Ver información / Más tarde / No estoy interesado)", next: "Esperar respuesta del cliente" },
+      { id: "BOT-02", etapa: "0. Bot (Referencia)", caso: "Cliente elige \"Ver información\"", canal: "N/A", msg: "¡Gracias! En un momento nuestro Asesor Virtual continuará la atención por este medio.", next: "Solicitar DNI" },
+      { id: "BOT-03", etapa: "0. Bot (Referencia)", caso: "Validación de identidad (DNI)", canal: "N/A", msg: "Hola [Nombre], 👋 por encargo del BCP y por estricta seguridad de tu información financiera, por favor escribe los 8 dígitos de tu DNI para brindarte el detalle de tu cuenta.", next: "Validar 8 dígitos y enviar políticas" },
+      { id: "BOT-04", etapa: "0. Bot (Referencia)", caso: "Envío de políticas (PDF)", canal: "N/A", msg: "¡Identidad confirmada! Gracias [Nombre]. Por políticas, antes de brindarte la información correspondiente, por favor lee y acepta el documento adjunto: [Link PDF] (1. Acepto / 2. No acepto)", next: "Esperar \"1\" (Acepto)" },
+      { id: "BOT-05", etapa: "0. Bot (Referencia)", caso: "Confirmación de deuda y pase a asesor", canal: "N/A", msg: "Gracias [Nombre]. Actualmente mantienes una obligación pendiente con BCP por *S/ [Monto]*. Tu asesor especializado continuará la atención en este momento para brindarte alternativas de regularización.", next: "Inicia gestión del asesor (APE-01)" },
+      { id: "APE-01", etapa: "1. Apertura", caso: "Inicio de atención del asesor (Cliente aceptó políticas)", canal: "N/A", msg: "¡Hola, [Nombre]! 👋 Gracias por confirmar tu identidad y aceptar las políticas. ✅ Mi nombre es *[Nombre del asesor]*, asesor especializado de *Estudio Martec* (en representación del *BCP*). 🏦 ¿Cuentas con unos minutos para brindarte las alternativas de regularización? ⏱️", next: "Si responde Sí -> PRE-01. Si No -> APE-02" },
+      { id: "APE-02", etapa: "1. Apertura", caso: "Cliente responde \"Más tarde\" o \"No puedo ahora\"", canal: "N/A", msg: "Comprendo, [Nombre]. 😊 ¿En qué horario del día de hoy te resultaría más cómodo que retomemos esta conversación? 🕒📲", next: "Agendar hora y usar CIE-04" },
+      { id: "PRE-01", etapa: "2. Presentación", caso: "Presentación estándar de la obligación pendiente", canal: "N/A", msg: "Gracias, [Nombre]. 🙌 Como te indicó el sistema, tu *[Producto: Ej. Tarjeta de Crédito / Préstamo Personal]* presenta un saldo pendiente de *S/ [Monto]*, con *[X]* días de atraso. 📅 Nuestro objetivo es ayudarte a regularizar esta situación de la manera más cómoda para ti y evitar mayores cargos o inconvenientes en tu historial crediticio. 🛡️", next: "Pasar a OFR-01 o preguntar motivo (PRE-02)" },
+      { id: "PRE-02", etapa: "2. Presentación", caso: "Sondeo (para entender la dificultad antes de ofertar)", canal: "N/A", msg: "¿Cuál es la principal dificultad que has tenido para realizar el pago? 🤔 Así podré buscarte la mejor alternativa disponible. 💡", next: "Escuchar y ofrecer la opción más adecuada" },
+      { id: "OFR-01", etapa: "3. Ofrecimiento", caso: "Menú completo (3 opciones juntas)", canal: "Todos", msg: "Revisando tu caso en el sistema del BCP, tengo estas opciones habilitadas para ti: ✨\n\n*1️⃣ Pago total con descuento:* Cancela tu deuda pagando *S/ [Monto con descuento]* hasta el *[Fecha]*. 💸\n*2️⃣ Pago en cuotas / Fraccionamiento:* Divide tu saldo en *[X]* cuotas mensuales desde *S/ [Cuota]*. 📆\n*3️⃣ Pago mínimo / Compromiso:* Realiza un abono de *S/ [Monto mínimo]* hasta el *[Fecha]* para mantener tu cuenta activa y en evaluación. 📊\n\n¿Cuál de estas alternativas se ajusta mejor a tus posibilidades actuales? 👇", next: "Según elección -> CIE-01 o CIE-02" },
+      { id: "OFR-02", etapa: "3. Ofrecimiento", caso: "Solo Cancelación / Pago total con descuento", canal: "Todos", msg: "[Nombre], tengo una campaña especial de *cancelación con descuento* aprobada para ti. 💸 Puedes saldar el total de tu deuda pagando únicamente *S/ [Monto con descuento]* (un ahorro de S/ [Ahorro]) hasta el *[Fecha]*. ¿Te gustaría aprovechar este beneficio? ✅", next: "Si acepta -> CIE-01" },
+      { id: "OFR-03", etapa: "3. Ofrecimiento", caso: "Solo Pago en cuotas / Fraccionamiento", canal: "Todos", msg: "Si prefieres no desembolsar todo en un solo pago, podemos *fraccionar tu deuda* en *[X]* cuotas mensuales cómodas desde *S/ [Cuota]*. 📆 Así regularizas tu cuenta sin afectar tu presupuesto mensual. ¿Te gustaría avanzar con esta opción? 🙌", next: "Si acepta -> CIE-01" },
+      { id: "OFR-04", etapa: "3. Ofrecimiento", caso: "Solo Abono parcial / Compromiso de pago", canal: "Todos", msg: "Para que tu cuenta no siga acumulando cargos mientras mejoras tu situación, puedo registrarte un *compromiso de pago mínimo* de *S/ [Monto mínimo]* hasta el *[Fecha]*. 📊 ¿Logras cubrir este monto para esa fecha? 👍", next: "Si acepta -> CIE-01" },
+      { id: "OBJ-01", etapa: "4. Objeciones", caso: "\"¿Es estafa? / No confío en este número\"", canal: "Todos", msg: "Es totalmente válida tu consulta, [Nombre]. 🔒 Te doy 3 puntos para tu tranquilidad:\n\n• ✅ Esta es una *cuenta de empresa verificada* de Estudio Martec.\n• 🚫 *Nunca te pediremos* claves, códigos token ni transferencias a cuentas personales.\n• 🏦 Los pagos se realizan solo por canales oficiales: en *oficinas BCP* (créditos y Tarjeta Amex) o por *banca móvil de cualquier banco y oficinas BCP* (Tarjetas Visa).\n\nTambién puedes validarlo en *www.martec.la* o llamando a la Banca por Teléfono del BCP.", next: "Retomar OFR-01" },
+      { id: "OBJ-02", etapa: "4. Objeciones", caso: "\"Es demasiado monto / No tengo todo el dinero\"", canal: "Todos", msg: "Comprendo tu situación, [Nombre]. 🤝 No es necesario cancelar todo en un solo pago si hoy no te es posible.\n\nPara evitar que los intereses sigan creciendo, puedo ofrecerte un *abono parcial de S/ [Monto mínimo]* hasta el *[Fecha]* o un *fraccionamiento en cuotas cómodas* desde S/ [Cuota]. 💡\n\n¿Alguno de estos montos se acerca a lo que sí podrías cubrir?", next: "Si acepta -> CIE-01" },
+      { id: "OBJ-03", etapa: "4. Objeciones", caso: "\"No tengo trabajo / No tengo ingresos ahora\"", canal: "Todos", msg: "Lamento mucho esa situación, [Nombre]. 🤝 Entiendo lo complicado que es. En este caso, ¿cuentas con algún familiar o fecha tentativa en la que proyectes recibir algún ingreso para poder evaluar un abono mínimo de *S/ [Monto mínimo]*? 📋", next: "Si da fecha -> CIE-01. Si no -> CIE-03" },
+      { id: "OBJ-04", etapa: "4. Objeciones", caso: "\"No reconozco la deuda / No estoy de acuerdo con los intereses\"", canal: "Todos", msg: "Comprendo tu inquietud, [Nombre]. 🔍 Te detallo que el saldo de *S/ [Monto]* corresponde a *[Producto]* con *[X]* días de atraso, donde se incluyen los intereses y comisiones contractuales del BCP. Si deseas presentar un reclamo formal sobre los montos, puedes hacerlo en la Banca por Teléfono del BCP o en agencia; mientras tanto, podemos revisar una alternativa para evitar que siga generando cargos adicionales. 🛡️", next: "Retomar OFR-01 o registrar observación (CIE-03)" },
+      { id: "OBJ-05", etapa: "4. Objeciones", caso: "\"Ya pagué\"", canal: "Todos", msg: "¡Muchas gracias por avisarnos, [Nombre]! 🙌 Por favor, *envíame una foto o captura clara del comprobante de pago* 📸 por este mismo medio (donde se vea la fecha, monto y número de operación) para validarlo y actualizar tu cuenta en el sistema de inmediato. ⚡", next: "Recibir voucher y agradecer" },
+      { id: "OBJ-06", etapa: "4. Objeciones", caso: "\"Prefiero ir directo al banco / No arreglo por WhatsApp\"", canal: "Todos", msg: "¡Por supuesto, [Nombre]! 🏦 Puedes acercarte a cualquier agencia BCP. Solo recuerda que si deseas aprovechar la alternativa de *[Opción/Descuento]*, es importante confirmarla antes del *[Fecha]* para dejar el registro en el sistema y que te respeten las condiciones. ¿Para qué día te acercarías? 🗓️", next: "Confirmar fecha y despedir" },
+      { id: "OBJ-07", etapa: "4. Objeciones", caso: "\"Me están llamando / escribiendo mucho\"", canal: "Todos", msg: "Te pido disculpas por la molestia ocasionada, [Nombre]. 🙏 Nuestro único objetivo es ayudarte a regularizar tu cuenta para justamente detener las gestiones de cobranza. En cuanto registremos un acuerdo de pago o se regularice el saldo, las comunicaciones cesarán. 😊 ¿Revisamos la opción más rápida para solucionarlo?", next: "Retomar OFR-01" },
+      { id: "CIE-01", etapa: "5. Cierre", caso: "Cierre exitoso — Créditos y Tarjeta Amex", canal: "Solo oficinas / agencias BCP", msg: "¡Excelente decisión, [Nombre]! 🎉 Registramos tu acuerdo bajo las siguientes condiciones: 📝\n\n• 📌 *Opción elegida:* [Ej. Pago total con descuento / Cuotas / Abono mínimo]\n• 💰 *Monto:* S/ [Monto]\n• 🗓️ *Fecha límite:* [Fecha]\n• 🏦 *Canal de pago:* únicamente en *oficinas / agencias BCP*.\n\nPor favor, una vez realizado el pago, *envíame una foto o captura del comprobante por este mismo medio* 📸 para agilizar la actualización en tu cuenta. ⚡ ¿Tienes alguna duda adicional antes de finalizar? 💬", next: "Esperar confirmación y enviar CIE-05" },
+      { id: "CIE-02", etapa: "5. Cierre", caso: "Cierre exitoso — Tarjetas Visa", canal: "Banca móvil de cualquier banco y oficinas BCP", msg: "¡Excelente decisión, [Nombre]! 🎉 Registramos tu acuerdo bajo las siguientes condiciones: 📝\n\n• 📌 *Opción elegida:* [Ej. Pago total con descuento / Cuotas / Abono mínimo]\n• 💰 *Monto:* S/ [Monto]\n• 🗓️ *Fecha límite:* [Fecha]\n• 🏦 *Canales de pago:* por *banca móvil de cualquier banco* y también en *oficina / agencia BCP*.\n\nPor favor, una vez realizado el pago, *envíame una foto o captura del comprobante por este mismo medio* 📸 para agilizar la actualización en tu cuenta. ⚡ ¿Tienes alguna duda adicional antes de finalizar? 💬", next: "Esperar confirmación y enviar CIE-05" },
+      { id: "CIE-03", etapa: "5. Cierre", caso: "Cierre sin acuerdo (no puede pagar ahora)", canal: "N/A", msg: "Entiendo tu situación, [Nombre]. 🤝 Dejaré registrado tu caso en observación. 📋 Ten en cuenta que los intereses y comisiones pueden seguir acumulándose si la cuenta permanece pendiente. ⚠️ En cuanto tengas una fecha tentativa para regularizarlo, puedes escribirnos directamente por este canal. 📲 ¡Gracias por tu tiempo y que tengas un buen día! 👋", next: "Fin de la gestión" },
+      { id: "CIE-04", etapa: "5. Cierre", caso: "Cierre por reagendamiento (\"Más tarde\")", canal: "N/A", msg: "¡Listo, [Nombre]! ✅ Agendamos el seguimiento para *[Día/Hoy]* a las *[Hora]*. 🕕 ¡Que tengas un excelente día y conversamos más tarde! 👋", next: "Programar recordatorio" },
+      { id: "CIE-05", etapa: "5. Cierre", caso: "Despedida final tras resolver dudas", canal: "N/A", msg: "¡Muchas gracias por tu tiempo, [Nombre]! 🙏 Que tengas un excelente día. 😊", next: "Fin de la gestión" }
+    ];
+
+    let activeFilter = "Todas";
+    const etapas = ["Todas", ...new Set(data.map(d => d.etapa))];
+
+    function renderFilters() {
+      const bar = document.getElementById("filter-bar");
+      bar.innerHTML = etapas.map(e => `
+        <button onclick="setFilter('${e}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${activeFilter === e ? 'bg-slate-900 text-white shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'}">
+          ${e}
+        </button>
+      `).join("");
+    }
+
+    function setFilter(e) {
+      activeFilter = e;
+      renderFilters();
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("table-body");
+      const filtered = activeFilter === "Todas" ? data : data.filter(d => d.etapa === activeFilter);
+      tbody.innerHTML = filtered.map((d, idx) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="p-3 font-bold text-slate-900 whitespace-nowrap">${d.id}</td>
+          <td class="p-3 font-medium text-slate-600 whitespace-nowrap">${d.etapa}</td>
+          <td class="p-3 text-slate-800">${d.caso}</td>
+          <td class="p-3 text-slate-600 whitespace-nowrap">${d.canal}</td>
+          <td class="p-3 text-slate-800 whitespace-pre-line leading-relaxed">${d.msg}</td>
+          <td class="p-3 text-center whitespace-nowrap">
+            <button onclick="copyMsg('${d.id}')" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-lg border border-blue-200 transition cursor-pointer">
+              📋 Copiar
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function copyMsg(id) {
+      const item = data.find(d => d.id === id);
+      if (!item) return;
+      navigator.clipboard.writeText(item.msg).then(() => {
+        const toast = document.getElementById("toast");
+        toast.classList.remove("opacity-0");
+        setTimeout(() => toast.classList.add("opacity-0"), 1800);
+      });
+    }
+
+    function downloadXLSX() {
+      const rows = data.map(d => ({
+        "ID": d.id,
+        "Etapa": d.etapa,
+        "Casuística / Situación del cliente": d.caso,
+        "Canal de pago aplicable": d.canal,
+        "Mensaje listo para copiar y pegar (WhatsApp)": d.msg,
+        "Siguiente paso recomendado": d.next
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [
+        { wch: 10 }, { wch: 22 }, { wch: 36 }, { wch: 30 }, { wch: 70 }, { wch: 32 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Guiones WhatsApp");
+      XLSX.writeFile(wb, "Matriz_Guiones_Martec_BCP.xlsx");
+    }
+
+    renderFilters();
+    renderTable();
+  </script>
+</body>
+</html>
