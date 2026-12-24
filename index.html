@@ -18,7 +18,7 @@
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200 mb-5">
       <div>
         <h1 class="text-xl font-bold text-slate-900">📊 Matriz de Guiones WhatsApp — Estudio Martec (BCP)</h1>
-        <p class="text-sm text-slate-500 mt-0.5">41 casuísticas listas para copiar y pegar en WhatsApp o descargar como libro de Excel (.xlsx).</p>
+        <p class="text-sm text-slate-500 mt-0.5">36 casuísticas listas para copiar y pegar en WhatsApp o descargar como libro de Excel (.xlsx).</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button onclick="downloadXLSX()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow transition flex items-center gap-2 cursor-pointer">
@@ -57,11 +57,6 @@
 
   <script>
     const data = [
-      { id: "BOT-01", etapa: "0. Bot (Referencia)", caso: "Contacto inicial con botones", canal: "N/A", msg: "Somos del *Estudio Martec*, nos comunicamos de parte de *BCP*. Tenemos información importante para comunicarte. (Botones: Ver información / Más tarde / No estoy interesado)", next: "Esperar respuesta del cliente" },
-      { id: "BOT-02", etapa: "0. Bot (Referencia)", caso: "Cliente elige \"Ver información\"", canal: "N/A", msg: "¡Gracias! En un momento nuestro Asesor Virtual continuará la atención por este medio.", next: "Solicitar DNI" },
-      { id: "BOT-03", etapa: "0. Bot (Referencia)", caso: "Validación de identidad (DNI)", canal: "N/A", msg: "Hola [Nombre], 👋 por encargo del BCP y por estricta seguridad de tu información financiera, por favor escribe los 8 dígitos de tu DNI para brindarte el detalle de tu cuenta.", next: "Validar 8 dígitos y enviar políticas" },
-      { id: "BOT-04", etapa: "0. Bot (Referencia)", caso: "Envío de políticas (PDF)", canal: "N/A", msg: "¡Identidad confirmada! Gracias [Nombre]. Por políticas, antes de brindarte la información correspondiente, por favor lee y acepta el documento adjunto: [Link PDF] (1. Acepto / 2. No acepto)", next: "Esperar \"1\" (Acepto)" },
-      { id: "BOT-05", etapa: "0. Bot (Referencia)", caso: "Confirmación de deuda y pase a asesor", canal: "N/A", msg: "Gracias [Nombre]. Actualmente mantienes una obligación pendiente con BCP por *S/ [Monto]*. Tu asesor especializado continuará la atención en este momento para brindarte alternativas de regularización.", next: "Inicia gestión del asesor (APE-01)" },
       { id: "APE-01", etapa: "1. Apertura", caso: "Inicio de atención del asesor (Cliente aceptó políticas)", canal: "N/A", msg: "¡Hola, [Nombre]! 👋 ✅ Mi nombre es *[Nombre del asesor]*, asesor especializado de *Estudio Martec* (en representación del *BCP*). 🏦 ¿Cuentas con unos minutos para brindarte las alternativas de regularización? ⏱️", next: "Si responde Sí -> PRE-01. Si No -> APE-02" },
       { id: "APE-02", etapa: "1. Apertura", caso: "Cliente responde \"Más tarde\" o \"No puedo ahora\"", canal: "N/A", msg: "Comprendo, [Nombre]. 😊 ¿En qué horario del día de hoy te resultaría más cómodo que retomemos esta conversación? 🕒📲", next: "Agendar hora y usar CIE-04" },
       { id: "APE-03", etapa: "1. Apertura", caso: "Responde un tercero (No es el titular / Bot no responde)", canal: "N/A", msg: "Hola, 👋 le saluda *[Nombre del asesor]* de *Estudio Martec* (en representación del *BCP*).\n\n¿Sería tan amable de indicarnos si conoce a *[Nombre del titular]* o brindarnos un número/horario en el que podamos ubicarlo? De lo contrario, si este número ya no le pertenece, por favor confírmenos para actualizar nuestros registros. 🙏", next: "Si deja recado/número -> registrar y agradecer. Si pide no escribir -> APE-04" },
